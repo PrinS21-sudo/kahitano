@@ -1,94 +1,190 @@
+/* ------------------------------------------------------------------
+   Interactive coding book: HTML, CSS, JavaScript, Python.
+   Left page  = lesson (code, prediction, "lift the flag" answer)
+   Right page = interactive 3D demo
+   Bottom bar = previous / chapter tabs / next
+------------------------------------------------------------------- */
 const SPREADS = [
   {
-    art: { type: "identity", label: "Prince Kyle", c: ["#f87b97", "#f3d6dc", "#1a1114"] },
-    text: {
-      tag: "Who I am",
-      title: "Prince Kyle G. Basco",
-      body: "Computer Engineering student (BSCpE2A) and student developer. I like the space where technology, problem-solving and creativity meet.",
-      dark: true
-    }
+    id: "html", short: "HTML", lang: "HTML", n: "01", ac: "#e0562b", ai: "#b83f1a",
+    title: "Structure",
+    sub: "HTML is the skeleton of a web page. Tags wrap your content and tell the browser what each piece is.",
+    code: [
+      ["h1", "<h1>Hello!</h1>"],
+      ["p", "<p>I build small games.</p>"],
+      ["im", '<img src="me.jpg">'],
+      ["bt", "<button>Play</button>"]
+    ],
+    pred: {
+      q: "You place an <h1> and then a <p>. Where does the paragraph appear?",
+      a: "Under the heading. Browsers read tags from top to bottom, so each block stacks below the one before it."
+    },
+    fig: "Tap a tag to drop it onto the page."
   },
   {
-    art: { type: "games", label: "Games", c: ["#b7baa9", "#f87b97", "#10120f"] },
-    text: {
-      tag: "What I build",
-      title: "Small games, made to replay",
-      body: "Browser games built as web development projects: Color Game, Quiz Game, Flappy Bird and Food Counter.",
-      link: { href: "games.html", label: "Play them" },
-      dark: false
-    }
+    id: "css", short: "CSS", lang: "CSS", n: "02", ac: "#2f7de1", ai: "#1d5fbd",
+    title: "Style",
+    sub: "CSS decides how things look. A rule picks an element, then sets properties like color, shape and shadow.",
+    code: [
+      [null, ".card {"],
+      ["color", "  background: #2f7de1;"],
+      ["radius", "  border-radius: 24px;"],
+      ["shadow", "  box-shadow: 0 12px 18px #0004;"],
+      ["tilt", "  transform: rotate(-6deg);"],
+      [null, "}"]
+    ],
+    pred: {
+      q: "You add transform: rotate(-6deg). Which way does the card lean?",
+      a: "To the left (counter-clockwise). Negative angles turn left, positive angles turn right."
+    },
+    fig: "Tap a property to restyle the card. Dashed box = original."
   },
   {
-    art: { type: "tools", label: "Tools", c: ["#f87b97", "#b7baa9", "#17131a"] },
-    text: {
-      tag: "How I build it",
-      title: "HTML, CSS, JavaScript, PHP, MySQL",
-      body: "I learn by building, from the page you see to the PHP and MySQL behind it.",
-      dark: true
-    }
+    id: "js", short: "JS", lang: "JavaScript", n: "03", ac: "#e8b923", ai: "#7d5f00",
+    title: "Behavior",
+    sub: "JavaScript makes a page react. A variable remembers something, and a function runs when the user acts.",
+    code: [
+      [null, "let count = 0;"],
+      [null, "btn.onclick = function () {"],
+      [null, "  count = count + 1;"],
+      [null, "};"]
+    ],
+    pred: {
+      q: "You press the button 3 times. What does count hold?",
+      a: "3. Each press runs the function once, and the function adds 1 to count."
+    },
+    fig: "Push the button. Each click runs the function once."
   },
   {
-    art: { type: "hello", label: "Say hi", c: ["#f3d6dc", "#f87b97", "#1c1215"] },
-    text: {
-      tag: "Beyond the code",
-      title: "Learning by building",
-      body: "I enjoy exploring technology, solving problems, and making each project more polished than the last.",
-      dark: false
-    }
+    id: "py", short: "PY", lang: "Python", n: "04", ac: "#2f9e6f", ai: "#1f7a53",
+    title: "Logic",
+    sub: "Python reads like plain English. A loop repeats a block of code, and indentation shows what belongs inside.",
+    code: [
+      [null, "total = 0"],
+      [null, "for i in range(3):"],
+      [null, "    total = total + i"],
+      [null, "    print(i)"]
+    ],
+    pred: {
+      q: "What does this print, and what is total at the end?",
+      a: "It prints 0, 1, 2 and total ends at 3. range(3) counts 0, 1, 2, and 0 + 1 + 2 = 3."
+    },
+    fig: "Variables are jars. Each line of code changes what is inside."
   }
 ];
- 
+
+/* Step-by-step trace for the Python demo (matches the code on the page). */
+const PY = (() => {
+  const t = [{ line: 0, total: null, i: null, out: [] }];
+  let total = 0, out = [];
+  t.push({ line: 1, total: 0, i: null, out: [] });
+  for (let i = 0; i < 3; i++) {
+    t.push({ line: 2, total, i, out: out.slice() });
+    total += i;
+    t.push({ line: 3, total, i, out: out.slice() });
+    out = out.concat(i);
+    t.push({ line: 4, total, i, out: out.slice() });
+  }
+  t.push({ line: 2, total, i: 2, out: out.slice(), done: true });
+  return t;
+})();
+
 (function () {
   const stage = document.getElementById("pbStage");
   const book = document.getElementById("pbBook");
   if (!stage || !book) return;
- 
-  const W = 336, H = 300, SL = 6, SW = W / SL;      
-  const BEND = 6.5;                                
+
+  const W = 408, H = 360, SL = 6, SW = W / SL;
+  const BEND = 6.5;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
- 
+
+  /* ---------- tiny syntax colouring for the code blocks ---------- */
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const PATS = {
+    html: [["t", /<\/?[a-zA-Z][a-zA-Z0-9]*|\/?>/y], ["a", /[a-z-]+(?==)/y], ["s", /"[^"]*"/y]],
+    css: [["f", /[.#][\w-]+(?=\s*\{)/y], ["k", /[a-z-]+(?=\s*:)/y], ["s", /#[0-9a-fA-F]{3,8}\b/y], ["n", /-?\d+(?:\.\d+)?(?:px|deg|%|s|em|rem)?/y]],
+    js: [["c", /\/\/.*/y], ["s", /(["'`])(?:(?!\1).)*\1/y], ["k", /\b(?:let|const|var|function|return|if|else|for|while)\b/y], ["f", /[A-Za-z_$][\w$.]*(?=\s*\()/y], ["n", /\b\d+\b/y]],
+    py: [["c", /#.*/y], ["s", /(["'])(?:(?!\1).)*\1/y], ["k", /\b(?:for|in|if|elif|else|def|return|while|and|or|not|import)\b/y], ["f", /[A-Za-z_]\w*(?=\()/y], ["n", /\b\d+\b/y]]
+  };
+  function colorize(line, pats) {
+    let out = "", i = 0;
+    while (i < line.length) {
+      let hit = null;
+      for (const [cls, re] of pats) {
+        re.lastIndex = i;
+        const m = re.exec(line);
+        if (m && m.index === i && m[0]) { hit = [cls, m[0]]; break; }
+      }
+      if (hit) { out += `<i class="${hit[0]}">${esc(hit[1])}</i>`; i += hit[1].length; }
+      else { out += esc(line[i]); i++; }
+    }
+    return out;
+  }
+
   /* ---------- page content ---------- */
   const flower = '<svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 18C16 10 10 8 7 11C4 14 6 20 14 22C7 24 5 30 8 33C11 36 17 33 20 26C23 33 29 36 32 33C35 30 33 24 26 22C34 20 36 14 33 11C30 8 24 10 20 18Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="20" cy="22" r="2.5" fill="currentColor"/></svg>';
-  const words = (str, fn) => str.split(" ").map(fn).join(" ");
- 
-  const MOTIF = {
-    identity: () => '<div class="a-rings"><i></i><i></i><i></i></div><div class="a-orbit"></div><div class="a-mono">PK</div>',
-    games: () => {
-      let t = "";
-      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++)
-        t += `<i class="a-tile${r === 1 && c === 2 ? " odd" : ""}" style="--r:${r};--c:${c}"></i>`;
-      return `<div class="a-grid">${t}</div>`;
-    },
-    tools: () => [["HTML", -76, -62, -9], ["CSS", 56, -72, 7], ["JS", -84, 8, 6], ["PHP", 62, 6, -6], ["SQL", -6, 62, 4]]
-      .map((c, i) => `<span class="a-chip" style="--i:${i};--x:${c[1]}px;--y:${c[2]}px;--r:${c[3]}deg">${c[0]}</span>`).join(""),
-    hello: () => {
-      let p = "";
-      for (let k = 0; k < 6; k++) p += `<ellipse class="a-pet" style="--i:${k};--r:${k * 60}deg" cx="50" cy="27" rx="10.5" ry="22"/>`;
-      return `<svg class="a-flower" viewBox="0 0 100 100" aria-hidden="true"><g class="a-sway">${p}<circle cx="50" cy="50" r="7" fill="#f2c14e"/></g></svg>`;
-    }
+  const flag = '<svg class="fl-svg" viewBox="0 0 30 38" aria-hidden="true"><path class="fl-pole" d="M7 36V3"/><g class="fl-cloth"><path d="M7 4h18l-5 6 5 6H7z"/></g><circle cx="7" cy="3" r="2.2"/></svg>';
+
+  const textPage = (sp, idx) => {
+    const lines = sp.code.map((c, i) =>
+      `<span class="cl"${c[0] ? ` data-k="${c[0]}"` : ""} data-ln="${i + 1}"><b>${i + 1}</b>${colorize(c[1], PATS[sp.id])}</span>`).join("");
+    return `<div class="pb-txt" data-pg="${sp.id}" data-flag="0" style="--ac:${sp.ac};--ai:${sp.ai}">
+      <div class="tx-head" style="--i:0"><h3 class="tx-title">${sp.title}</h3><span class="tx-tag">${sp.n} · ${sp.lang}</span></div>
+      <div class="tx-sub" style="--i:1">${esc(sp.sub)}</div>
+      <div class="tx-code" style="--i:2">${lines}</div>
+      <div class="tx-pred" style="--i:3">
+        <div class="tx-q"><b>Predict</b>${esc(sp.pred.q)}</div>
+        <div class="tx-flag" data-act="flag"><span class="fl-wrap">${flag}</span><span class="tx-ph">Lift the flag to see the answer</span><span class="tx-ans">${esc(sp.pred.a)}</span></div>
+      </div>
+    </div>`;
   };
- 
-  const artPage = a => {
-    const lab = [...a.label].map((ch, i) => `<span style="--i:${i}">${ch === " " ? "&nbsp;" : ch}</span>`).join("");
-    return `<div class="pb-art" style="--a:${a.c[0]};--b:${a.c[1]};--c:${a.c[2]}"><i class="a-blob b1"></i><i class="a-blob b2"></i>${MOTIF[a.type]()}<div class="a-lab">${lab}</div><i class="t-glow"></i></div>`;
+
+  const chip = (k, label) => `<span class="chip" data-act="tog" data-k="${k}">${esc(label)}</span>`;
+  const tube = name => `<div class="tb" data-var="${name}"><div class="tube"><i class="lq"></i><b class="val">–</b></div><span class="tb-n">${name}</span></div>`;
+
+  const ART = {
+    html: () => `
+      <div class="a3d"><div class="pl win">
+        <div class="wb"><i></i><i></i><i></i><span></span></div>
+        <div class="gh h1" data-act="tog" data-k="h1"></div>
+        <div class="rl h1" data-act="tog" data-k="h1">Hello!</div>
+        <div class="gh p" data-act="tog" data-k="p"></div>
+        <div class="rl p" data-act="tog" data-k="p"><i></i><i></i><i></i></div>
+        <div class="gh im" data-act="tog" data-k="im"></div>
+        <div class="rl im" data-act="tog" data-k="im"><svg viewBox="0 0 112 58" preserveAspectRatio="none" aria-hidden="true"><circle class="sun" cx="88" cy="15" r="8"/><path d="M0 58L32 22l20 22 14-14 46 28z"/></svg></div>
+        <div class="gh bt" data-act="tog" data-k="bt"></div>
+        <div class="rl bt" data-act="tog" data-k="bt">Play</div>
+      </div></div>
+      <div class="chips">${chip("h1", "<h1>")}${chip("p", "<p>")}${chip("im", "<img>")}${chip("bt", "<button>")}</div>`,
+    css: () => `
+      <div class="a3d"><div class="pl sheet">
+        <div class="gh cd"></div>
+        <div class="sd"></div>
+        <div class="cd"><i class="av"></i><i class="b1"></i><i class="b2"></i></div>
+      </div></div>
+      <div class="chips">${chip("color", "background")}${chip("radius", "border-radius")}${chip("shadow", "box-shadow")}${chip("tilt", "transform")}</div>`,
+    js: () => `
+      <div class="lamps">${'<i class="lamp"></i>'.repeat(5)}</div>
+      <div class="lamp-cap">one lamp lights per click</div>
+      <div class="bb" data-act="js-click"><i class="cap"><span>PUSH</span></i><i class="base"></i></div>
+      <div class="cons"><span class="pr">&gt;</span> count = <b data-bind="count">0</b></div>
+      <div class="chips"><span class="chip" data-act="js-reset">reset</span></div>`,
+    py: () => `
+      <div class="tubes">${tube("total")}${tube("i")}</div>
+      <div class="cons term"><div class="tm-bar"><i></i><i></i><i></i><span>output</span></div><div class="tm-out"></div></div>
+      <div class="stat" data-bind="stat">press the button to run line 1</div>
+      <div class="chips"><span class="chip go" data-act="py-step">Run first line →</span><span class="chip" data-act="py-reset">reset</span></div>`
   };
- 
-  const textPage = t => {
-    const dk = t.dark;
-    const title = words(t.title, (w, i) => `<span class="wm"><span class="w" style="--i:${i}">${w}</span></span>`);
-    const body = words(t.body, (w, i) => `<span class="bw" style="--i:${i}">${w}</span>`);
-    return `<div class="pb-txt" style="--bg:${dk ? "#11110f" : "#f7f7f4"};--fg:${dk ? "#f8f8f5" : "#090909"};--ac:${dk ? "#f87b97" : "#e0527a"}">
-      <i class="t-glow"></i>
-      <svg class="t-sprig" viewBox="0 0 120 120" aria-hidden="true"><path class="sp-v" pathLength="1" d="M10 112C38 92 62 62 100 14"/><path class="sp-l" d="M40 86c-14-1-23-11-25-22 14 0 23 8 25 22ZM64 60c14 1 24-8 28-20-14-2-25 6-28 20ZM86 36c10-2 17-10 18-19-10 1-17 8-18 19Z"/></svg>
-      <small class="t-tag">${t.tag}</small><h3>${title}</h3><p>${body}</p>
-      ${t.link ? `<a class="t-link" href="${t.link.href}" tabindex="-1">${t.link.label}</a>` : ""}</div>`;
-  };
- 
-  const left = (sp, k) => (k % 2 ? textPage(sp.text) : artPage(sp.art));
-  const right = (sp, k) => (k % 2 ? artPage(sp.art) : textPage(sp.text));
-  const cover = `<div class="pb-cover"><span>${flower}PRINS</span><i class="c-shine"></i></div>`;
- 
- 
+
+  const artPage = (sp, idx) => `<div class="pb-art a-${sp.id}" data-pg="${sp.id}" data-on="" style="--ac:${sp.ac};--ai:${sp.ai}">
+      ${ART[sp.id]()}
+      <div class="ar-fig"><b>Fig. ${idx + 1}</b>${esc(sp.fig)}</div>
+    </div>`;
+
+  const left = (sp, k) => textPage(sp, k);
+  const right = (sp, k) => artPage(sp, k);
+  const cover = `<div class="pb-cover"><span>${flower}PRINS<small>HTML · CSS · JS · PYTHON</small></span><i class="c-shine"></i></div>`;
+
   const lights = '<i class="pb-sh"></i><i class="pb-sp"></i>';
   const flat = (front, back) =>
     `<div class="pb-ff" data-side="f"><div class="pb-pg">${front}</div><i class="pb-gut"></i>${lights}</div>` +
@@ -102,21 +198,21 @@ const SPREADS = [
     }
     return inner;
   }
- 
- 
+
   const n = SPREADS.length;
-  const N = n + 1;                                   
+  const N = n + 1;
   const leaves = [], flatEl = [], flatOv = [], slices = [], chainOv = [], chainParts = [], casts = [];
- 
+
   book.insertAdjacentHTML("beforeend", '<div class="pb-shadow l"></div><div class="pb-slab l"></div><div class="pb-slab r"></div>');
   const shadowL = book.querySelector(".pb-shadow.l"), slabL = book.querySelector(".pb-slab.l");
   const ov = el => (el ? { sh: el.querySelector(".pb-sh"), sp: el.querySelector(".pb-sp") } : null);
- 
+
   for (let i = 0; i < N; i++) {
     const el = document.createElement("div");
     el.className = "pb-leaf";
-    el.innerHTML = flat(i === 0 ? cover : right(SPREADS[i - 1], i - 1), i < n ? left(SPREADS[i], i) : "") +
-                   chain(i === 0 ? cover : right(SPREADS[i - 1], i - 1), i < n ? left(SPREADS[i], i) : "");
+    const front = i === 0 ? cover : right(SPREADS[i - 1], i - 1);
+    const back = i < n ? left(SPREADS[i], i) : "";
+    el.innerHTML = flat(front, back) + chain(front, back);
     book.appendChild(el);
     leaves.push(el);
     const ff = el.querySelector(".pb-ff"), fb = el.querySelector(".pb-fb");
@@ -131,42 +227,123 @@ const SPREADS = [
     book.appendChild(c);
     casts.push(c);
   }
- 
-  
+
   const table = stage.querySelector(".pb-table"), desk = stage.querySelector(".pb-desk");
   const pool = document.createElement("div"); pool.className = "pb-pool";
   if (desk) desk.insertAdjacentElement("afterend", pool);
   const glare = document.createElement("div"); glare.className = "pb-glare";
   stage.appendChild(glare);
- 
- 
+
+  /* screen-reader copy of every chapter (the book itself is decorative) */
   const fitEl = stage.querySelector(".pb-fit");
   if (fitEl) fitEl.setAttribute("aria-hidden", "true");
   stage.insertAdjacentHTML("afterend", '<div class="pb-sr">' + SPREADS.map(sp =>
-    `<h3>${sp.text.title}</h3><p>${sp.text.tag}. ${sp.text.body}</p>${sp.text.link ? `<a href="${sp.text.link.href}">${sp.text.link.label}</a>` : ""}`).join("") + "</div>");
- 
-  
-  let s = 0;                                        
+    `<h3>${sp.lang}: ${sp.title}</h3><p>${esc(sp.sub)}</p><pre>${esc(sp.code.map(c => c[1]).join("\n"))}</pre><p>Predict: ${esc(sp.pred.q)}</p><p>Answer: ${esc(sp.pred.a)}</p>`).join("") + "</div>");
+
+  /* ---------- chapter bar (like the textbook in the reference) ---------- */
+  stage.insertAdjacentHTML("beforeend", `<div class="pb-bar" role="group" aria-label="Book chapters">
+    <button class="pb-bb" type="button" data-bar="prev" aria-label="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="pb-tabs">${SPREADS.map((sp, j) => `<button class="pb-tab" type="button" data-bar="${j + 1}" aria-label="Chapter ${j + 1}: ${sp.lang}">${sp.short}</button>`).join("")}</div>
+    <button class="pb-bb" type="button" data-bar="next" aria-label="Open the book"><svg class="i-next" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><svg class="i-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>`);
+  const bar = stage.querySelector(".pb-bar");
+  const prevBtn = bar.querySelector('[data-bar="prev"]'), nextBtn = bar.querySelector('[data-bar="next"]');
+  const tabs = [...bar.querySelectorAll(".pb-tab")];
+
+  /* ---------- demo state (shared by every copy of a page) ---------- */
+  const S = { html: new Set(), css: new Set(), js: 0, py: 0, flag: { html: 0, css: 0, js: 0, py: 0 } };
+  const qa = id => book.querySelectorAll(`[data-pg="${id}"]`);
+  const restart = (el, cls, off) => {
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    if (off) setTimeout(() => el.classList.remove(cls), off);
+  };
+
+  function renderSet(id) {
+    const set = S[id], val = [...set].join(" ");
+    qa(id).forEach(r => {
+      r.dataset.on = val;
+      r.querySelectorAll("[data-k]").forEach(el => el.classList.toggle("on", set.has(el.dataset.k)));
+    });
+  }
+  function renderFlag(id) {
+    qa(id).forEach(r => { r.dataset.flag = S.flag[id] ? "1" : "0"; });
+  }
+  function renderJS(pulse) {
+    const c = S.js;
+    qa("js").forEach(r => {
+      r.querySelectorAll("[data-bind=count]").forEach(b => { b.textContent = c; });
+      r.querySelectorAll(".lamp").forEach((l, i) => l.classList.toggle("lit", i < c));
+      if (pulse) {
+        const ln = r.querySelector('.cl[data-ln="3"]'); if (ln) restart(ln, "pulse");
+        const bb = r.querySelector(".bb"); if (bb) restart(bb, "press", 170);
+      }
+    });
+  }
+  const pyCode = SPREADS[3].code.map(c => c[1].trim());
+  function renderPY() {
+    const t = PY[S.py], last = S.py === PY.length - 1;
+    const stat = t.done ? "range(3) is used up, so the loop ends"
+      : t.line ? `line ${t.line}:  ${pyCode[t.line - 1]}` : "press the button to run line 1";
+    const label = last ? "Run again ↺" : S.py === 0 ? "Run first line →" : "Run next line →";
+    qa("py").forEach(r => {
+      r.querySelectorAll(".cl[data-ln]").forEach(l => l.classList.toggle("cur", +l.dataset.ln === t.line));
+      r.querySelectorAll(".tb").forEach(tb => {
+        const v = t[tb.dataset.var];
+        tb.querySelector(".val").textContent = v == null ? "–" : v;
+        tb.querySelector(".lq").style.setProperty("--lv", v == null ? 0 : Math.min(1, v / 3));
+      });
+      const out = r.querySelector(".tm-out");
+      if (out) out.innerHTML = t.out.map(o => `<div>${o}</div>`).join("") + (last ? '<div class="dim">done</div>' : "");
+      const st = r.querySelector("[data-bind=stat]"); if (st) st.textContent = stat;
+      const go = r.querySelector(".chip.go"); if (go) go.textContent = label;
+    });
+  }
+
+  function cycle(id, keys) {
+    const set = S[id], next = keys.find(k => !set.has(k));
+    if (next) set.add(next); else set.clear();
+    renderSet(id);
+  }
+  function act(kind, id, el) {
+    if (kind === "tog") { const set = S[id], k = el.dataset.k; if (set.has(k)) set.delete(k); else set.add(k); renderSet(id); }
+    else if (kind === "flag") { S.flag[id] = S.flag[id] ? 0 : 1; renderFlag(id); }
+    else if (kind === "js-click") { S.js++; renderJS(true); }
+    else if (kind === "js-reset") { S.js = 0; renderJS(false); }
+    else if (kind === "py-step") { S.py = S.py >= PY.length - 1 ? 0 : S.py + 1; renderPY(); }
+    else if (kind === "py-reset") { S.py = 0; renderPY(); }
+  }
+  /* capture phase: demo clicks must not turn the page */
+  book.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("[data-act]");
+    if (!a) return;
+    e.stopPropagation();
+    const root = a.closest("[data-pg]");
+    if (root) act(a.dataset.act, root.dataset.pg, a);
+  }, true);
+
+  ["html", "css"].forEach(renderSet);
+  Object.keys(S.flag).forEach(renderFlag);
+  renderJS(false); renderPY();
+
+  /* ---------- 3D engine (page turning, lighting, shadows) ---------- */
+  let s = 0;
   const st = leaves.map(() => ({ a: 0, cur: 0, tw: null, pa: NaN, pb: NaN, pz: NaN, fly: false }));
   const hov = leaves.map(() => null), aut = leaves.map(() => null), autoT = [];
   const tar = { lx: 0, ly: 0, tx: 0, ty: 0, gx: 50, gy: 40 };
   const cur = { lx: 0, ly: 0, tx: 0, ty: 0, gx: 50, gy: 40 };
   let raf = 0, last = 0, needIntro = false, closingAll = false;
- 
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
   const ease = p => (p < 0.5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2);
   const restZ = (i, flipped) => (flipped ? i + 1 : N - i) * 3;
   const RAD = Math.PI / 180;
- 
- 
+
   function lightOf(front, deg) {
     const p = deg * RAD, sn = Math.sin(p), cs = Math.cos(p);
-    const il = front ? -0.5 * sn + 0.85 * cs : 0.5 * sn - 0.85 * cs;     // how directly the face points at the lamp
-    const r = front ? (-0.27 * sn + 0.9 * cs) / 0.94 : (0.27 * sn - 0.9 * cs) / 0.94;   // how close to a mirror glint
+    const il = front ? -0.5 * sn + 0.85 * cs : 0.5 * sn - 0.85 * cs;
+    const r = front ? (-0.27 * sn + 0.9 * cs) / 0.94 : (0.27 * sn - 0.9 * cs) / 0.94;
     const r2 = r * r, r4 = r2 * r2, r8 = r4 * r4, r16 = r8 * r8;
     return [Math.min(0.6, Math.max(0, 0.85 - il) * 0.85), 0.3 * r16 * r16];
   }
-  
   function paint(o, front, l0, l1) {
     if (!o) return;
     const d = front ? "90deg" : "270deg";
@@ -183,34 +360,29 @@ const SPREADS = [
       paint(chainOv[i][k][front ? "f" : "b"], front, lightOf(front, a + (k - 0.5) * b), lightOf(front, a + (k + 0.5) * b));
     }
   }
- 
-  
+
+  /* "hot" = the page being looked at; "intro" = the short entrance animation after a turn */
   function paintHot(i) {
     ["f", "b"].forEach(sd => {
       const el = flatEl[i][sd];
-      if (el) el.classList.toggle("hot", hov[i] === sd || aut[i] === sd);
+      if (!el) return;
+      el.classList.toggle("hot", hov[i] === sd || aut[i] === sd);
+      el.classList.toggle("intro", aut[i] === sd);
     });
   }
   function clearHot() {
     leaves.forEach((_, i) => { hov[i] = null; aut[i] = null; clearTimeout(autoT[i]); paintHot(i); });
   }
-  
   function introduce() {
     if (reduce) return;
-    const vis = [];
-    if (s === 0) vis.push([0, "f"]);
-    else {
-      const k = s - 1;                              
-      if (k % 2 === 0) vis.push([s - 1, "b"]); else vis.push([Math.min(s, N - 1), "f"]);
-    }
+    const vis = s === 0 ? [[0, "f"]] : [[s - 1, "b"], [s, "f"]];
     vis.forEach(([i, sd]) => {
       aut[i] = sd; paintHot(i);
       clearTimeout(autoT[i]);
       autoT[i] = setTimeout(() => { aut[i] = null; paintHot(i); }, 2600);
     });
   }
- 
-  
+
   function apply(i, a, b, z, fly) {
     const L = st[i], el = leaves[i];
     if (fly !== L.fly) {
@@ -239,8 +411,7 @@ const SPREADS = [
       L.pa = a; L.pb = b;
     }
   }
- 
-  
+
   function castShadow(i, a, b, amt) {
     const c = casts[i];
     if (amt < 0.01) { if (c.on) { c.style.opacity = 0; c.on = false; } return; }
@@ -256,14 +427,13 @@ const SPREADS = [
     c.style.opacity = (Math.min(0.55, h / 90 * 0.9) * Math.min(1, amt)).toFixed(3);
     c.on = true;
   }
- 
-  
+
   function frame(now) {
     raf = 0;
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
     const k = 1 - Math.exp(-dt * 7);
     let busy = false, anyTween = false;
- 
+
     let moved = false;
     for (const key in cur) {
       const d = tar[key] - cur[key];
@@ -275,7 +445,7 @@ const SPREADS = [
       pool.style.transform = `translate3d(${(cur.lx * 18).toFixed(1)}px,${(cur.ly * 14).toFixed(1)}px,-1.9px)`;
       glare.style.transform = `translate3d(${(cur.gx / 100 * stage.clientWidth).toFixed(1)}px,${(cur.gy / 100 * stage.clientHeight).toFixed(1)}px,0)`;
     }
- 
+
     leaves.forEach((el, i) => {
       const L = st[i];
       let tw = L.tw, a = L.a, bend = 0, flying = false;
@@ -300,56 +470,92 @@ const SPREADS = [
       apply(i, a, bend, z, flying);
       castShadow(i, a, bend, flying ? 1 : 0);
     });
- 
+
     if (!anyTween && needIntro) { needIntro = false; introduce(); }
     if (busy || needIntro) raf = requestAnimationFrame(frame);
   }
   function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
- 
-  
+
+  /* ---------- navigation ---------- */
   const hint = document.getElementById("pbHint");
- 
+
+  function syncBar() {
+    prevBtn.disabled = s === 0;
+    nextBtn.classList.toggle("is-close", s === n);
+    nextBtn.setAttribute("aria-label", s === 0 ? "Open the book" : s === n ? "Close the book" : "Next chapter");
+    tabs.forEach((t, j) => {
+      const on = s === j + 1;
+      t.classList.toggle("on", on);
+      if (on) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current");
+    });
+  }
+
   function ui(opening, closing) {
     book.classList.toggle("open", s > 0);
     const show = s > 0 ? 1 : 0;
     if (opening) slabL.style.transition = shadowL.style.transition = "opacity .35s ease .85s";
     else if (closing) slabL.style.transition = shadowL.style.transition = `opacity .2s ease ${s === 0 && closingAll ? 0.85 : 0.55}s`;
     slabL.style.opacity = shadowL.style.opacity = show;
-    hint.textContent = s ? "Click a page to turn it. Hover to look closer." : "Click the book to open it.";
+    if (hint) hint.textContent = s
+      ? `Chapter ${s} of ${n}: ${SPREADS[s - 1].lang}. Try the demo, then lift the flag to check your prediction.`
+      : "Click the book to open it.";
+    syncBar();
+    /* only the two visible pages take pointer events (stacked pages underneath must not) */
+    flatEl.forEach((o, i) => {
+      if (o.f) o.f.classList.toggle("live", i === s);
+      if (o.b) o.b.classList.toggle("live", i === s - 1);
+    });
   }
- 
-  function go(d) {
+
+  /* jump to any spread; several pages flip one after another */
+  function setTo(ns) {
     const prev = s;
-    const ns = d > 0 ? (s === n ? 0 : s + 1) : Math.max(0, s - 1);
     if (ns === prev) return;
     s = ns;
     const closing = ns === 0 && prev > 1;
+    const fwd = ns > prev;
     const now = performance.now();
     leaves.forEach((el, i) => {
       const want = i < s ? -180 : 0, L = st[i];
       const target = L.tw ? L.tw.to : L.a;
       if (target === want) return;
-      
       const sd = hov[i] || aut[i];
       if (sd) chainParts[i][sd].forEach(p => p.classList.add("hold"));
-      L.tw = { from: L.cur, to: want, t0: now, delay: closing ? (N - 2 - i) * 110 : 0, dur: reduce ? 1 : closing ? 1050 : 1300 };
+      const delay = closing ? (N - 2 - i) * 110 : Math.abs(fwd ? i - prev : prev - 1 - i) * 140;
+      L.tw = { from: L.cur, to: want, t0: now, delay: reduce ? 0 : delay, dur: reduce ? 1 : closing ? 1050 : 1300 };
     });
     clearHot();
     needIntro = true;
     closingAll = closing;
     ui(prev === 0, ns === 0); kick();
   }
- 
+  const go = d => setTo(d > 0 ? (s === n ? 0 : s + 1) : Math.max(0, s - 1));
+
+  bar.addEventListener("click", e => {
+    const b = e.target.closest("[data-bar]");
+    if (!b || b.disabled) return;
+    const v = b.dataset.bar;
+    if (v === "prev") go(-1);
+    else if (v === "next") go(1);
+    else setTo(+v);
+  });
+
+  /* cover opens the book; once open, turn pages by clicking the outer edge of a page */
   leaves.forEach((el, i) => {
     el.addEventListener("click", e => {
-      if (e.target.closest("a")) return;             
-      go(i < s ? -1 : 1);
+      if (e.target.closest("a")) return;
+      if (s === 0) { if (i === 0) go(1); return; }
+      const face = e.target.closest(".pb-ff,.pb-fb");
+      if (!face) return;
+      const r = face.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width;
+      if (i < s) { if (fx < 0.2) go(-1); }
+      else if (fx > 0.8) go(1);
     });
     el.addEventListener("pointerover", e => {
       const face = e.target.closest && e.target.closest(".pb-ff,.pb-fb");
       if (!face || st[i].tw || reduce) return;
       const sd = face.dataset.side;
-      if (!((sd === "f" && i === s) || (sd === "b" && i === s - 1))) return;   
+      if (!((sd === "f" && i === s) || (sd === "b" && i === s - 1))) return;
       if (hov[i] !== sd) { hov[i] = sd; paintHot(i); }
     });
     el.addEventListener("pointerleave", () => {
@@ -357,13 +563,21 @@ const SPREADS = [
       hov[i] = null; paintHot(i);
     });
   });
- 
+
+  const KEYS = { html: ["h1", "p", "im", "bt"], css: ["color", "radius", "shadow", "tilt"] };
   stage.addEventListener("keydown", e => {
     if (e.key === "ArrowRight") go(1);
-    if (e.key === "ArrowLeft") go(-1);
+    else if (e.key === "ArrowLeft") go(-1);
+    else if (e.target === stage && (e.key === "Enter" || e.key.toLowerCase() === "f")) {
+      e.preventDefault();
+      if (s === 0) { go(1); return; }
+      const id = SPREADS[s - 1].id;
+      if (e.key.toLowerCase() === "f") act("flag", id);
+      else if (KEYS[id]) cycle(id, KEYS[id]);
+      else act(id === "js" ? "js-click" : "py-step", id);
+    }
   });
- 
- 
+
   if (!reduce) {
     stage.addEventListener("pointermove", e => {
       const r = stage.getBoundingClientRect();
@@ -378,18 +592,16 @@ const SPREADS = [
     });
   }
   glare.style.transform = `translate3d(${stage.clientWidth * 0.5}px,${stage.clientHeight * 0.4}px,0)`;
- 
-  
+
   function fit() {
-    const k = Math.min(stage.clientWidth / 800, stage.clientHeight / 610) * 1.1;
+    const k = Math.min(stage.clientWidth / (W * 2 * 1.19), stage.clientHeight / (H * 2.03)) * 1.1;
     stage.style.setProperty("--s", k.toFixed(3));
-    stage.style.setProperty("--fz", Math.min(1.25, Math.max(1, 0.55 / k)).toFixed(2));   // keep text readable on small screens
+    stage.style.setProperty("--fz", Math.min(1.12, Math.max(1, 0.55 / k)).toFixed(2));
   }
   if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
   else addEventListener("resize", fit);
   fit();
- 
+
   leaves.forEach((el, i) => apply(i, 0, 0, restZ(i, false), false));
   ui();
 })();
- 

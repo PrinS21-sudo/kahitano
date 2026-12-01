@@ -743,7 +743,7 @@ document
 
 const sections = [
     ...document.querySelectorAll(
-        "#home, #about, #journey, #events, #work, #games, #tools"
+        "#home, #about, #events, #games, #tools"
     )
 ];
 
