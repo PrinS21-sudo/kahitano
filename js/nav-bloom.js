@@ -220,3 +220,145 @@
     }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 })();
  
+/* ========== Navbar text design + animation ========== */
+(function () {
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* wrap each letter so it can roll; textContent stays the same */
+    function splitLetters(link) {
+        var label = link.textContent.replace(/\s+/g, " ").trim();
+        if (!label || link.querySelector(".nl-word")) return;
+        var walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+        var nodes = [], node, i = 0;
+        while ((node = walker.nextNode())) {
+            if (node.textContent.trim() && !node.parentElement.closest("svg")) nodes.push(node);
+        }
+        nodes.forEach(function (text) {
+            var word = document.createElement("span");
+            word.className = "nl-word";
+            word.setAttribute("aria-hidden", "true");
+            Array.from(text.textContent.replace(/\s+/g, " ").trim()).forEach(function (c) {
+                var s = document.createElement("span");
+                s.className = "nl-char";
+                s.setAttribute("data-c", c);
+                s.style.setProperty("--i", i++);
+                s.textContent = c;
+                word.appendChild(s);
+            });
+            text.replaceWith(word);
+        });
+        if (!link.hasAttribute("aria-label")) link.setAttribute("aria-label", label);
+    }
+
+    /* which link belongs to the page you are on */
+    function matchesPage(link) {
+        var href = link.getAttribute("href") || "";
+        if (!href || href.charAt(0) === "#") return false;
+        var url = new URL(href, window.location.href);
+        if (url.hash) return false;
+        var file = function (p) { return (p.split("/").pop() || "index.html").toLowerCase(); };
+        var here = window.location.pathname;
+        if (/\/games\//i.test(here) || /quiz\.html$/i.test(here)) return file(url.pathname) === "games.html";
+        return file(url.pathname) === file(here);
+    }
+
+    document.querySelectorAll(".portfolio-site-header").forEach(function (header) {
+        header.querySelectorAll(".logo").forEach(splitLetters);
+
+        var nav = header.querySelector(".main-nav");
+        if (!nav) return;
+        var links = Array.prototype.slice.call(nav.querySelectorAll(".nav-link"));
+        if (!links.length) return;
+
+        links.forEach(function (link, n) {
+            link.style.setProperty("--n", n);
+            splitLetters(link);
+        });
+
+        var pill = document.createElement("span");
+        pill.className = "nl-pill no-anim";
+        pill.setAttribute("aria-hidden", "true");
+        nav.appendChild(pill);
+
+        var hovered = null, shown = null, lastBurst = 0;
+
+        /* a small puff of petals when the paper tab lands on a new link */
+        function petals(target) {
+            if (reduce) return;
+            var now = Date.now();
+            if (now - lastBurst < 140) return;
+            lastBurst = now;
+            var nr = nav.getBoundingClientRect();
+            var tr = target.getBoundingClientRect();
+            var cx = tr.left - nr.left + tr.width / 2;
+            var cy = tr.top - nr.top + tr.height + 1;
+            for (var i = 0; i < 7; i++) {
+                var p = document.createElement("i");
+                p.className = "nl-petal";
+                var ang = -Math.PI / 2 + (Math.random() - .5) * 2.4;
+                var dist = 12 + Math.random() * 20;
+                p.style.left = cx + "px";
+                p.style.top = cy + "px";
+                p.style.setProperty("--tx", (Math.cos(ang) * dist).toFixed(1) + "px");
+                p.style.setProperty("--ty", (Math.sin(ang) * dist * .7 + 9).toFixed(1) + "px");
+                p.style.setProperty("--r", Math.round(Math.random() * 240 - 120) + "deg");
+                p.style.setProperty("--s", (.45 + Math.random() * .6).toFixed(2));
+                p.style.background = i % 3 === 0 ? "var(--nl-petal-2)" : "var(--nl-petal)";
+                p.style.animationDelay = Math.round(Math.random() * 70) + "ms";
+                nav.appendChild(p);
+                (function (node) {
+                    setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1100);
+                })(p);
+            }
+        }
+
+        function currentLink() {
+            return links.filter(function (l) { return l.classList.contains("active"); })[0] ||
+                   links.filter(function (l) { return l.classList.contains("current") || l.hasAttribute("aria-current"); })[0] ||
+                   links.filter(matchesPage)[0] || null;
+        }
+
+        function update(animate) {
+            var current = currentLink();
+            links.forEach(function (l) { l.classList.toggle("nl-current", l === current); });
+            var target = hovered || current;
+            if (!target || !target.offsetWidth) {
+                pill.classList.remove("is-on");
+                shown = null;
+                return;
+            }
+            var x = 0, y = 0, e = target;
+            while (e && e !== nav) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+            if (animate && shown && shown !== target) {
+                pill.classList.toggle("spin");
+                petals(target);
+            }
+            /* appear in place the first time, glide after that */
+            pill.classList.toggle("no-anim", !shown);
+            pill.style.width = target.offsetWidth + "px";
+            pill.style.height = target.offsetHeight + "px";
+            pill.style.transform = "translate(" + x + "px," + y + "px)";
+            pill.classList.add("is-on");
+            shown = target;
+        }
+
+        links.forEach(function (link) {
+            ["pointerenter", "focus"].forEach(function (type) {
+                link.addEventListener(type, function () { hovered = link; update(true); });
+            });
+            link.addEventListener("blur", function () { hovered = null; update(false); });
+            new MutationObserver(function () { update(false); }).observe(link, { attributes: true, attributeFilter: ["class", "aria-current"] });
+        });
+        nav.addEventListener("pointerleave", function () { hovered = null; update(false); });
+
+        if (window.ResizeObserver) {
+            var ro = new ResizeObserver(function () { update(false); });
+            ro.observe(nav);
+            links.forEach(function (l) { ro.observe(l); });
+        }
+        window.addEventListener("resize", function () { update(false); });
+        window.addEventListener("load", function () { update(false); });
+        if (document.fonts) document.fonts.ready.then(function () { update(false); });
+        update(false);
+    });
+})();

@@ -365,3 +365,27 @@ body.dark-mode .notes-image-wrap img {
 body.dark-mode .notes-image-wrap {
     box-shadow: 0 0 60px rgba(120, 130, 255, .18);
 }
+
+/* ---- draggable theme button ---- */
+.theme-fab {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.theme-fab.is-dragging {
+    cursor: grabbing;
+    transition: none;
+    transform: scale(1.14);
+}
+
+body .theme-fab.is-dragging {
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+    border-color: rgba(255, 255, 255, .9);
+}
+
+/* the header only needs its reserved gap while the button sits in the corner */
+body.fab-moved .header-right {
+    padding-right: 0;
+}

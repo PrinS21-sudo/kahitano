@@ -2,7 +2,8 @@
    Interactive coding book: HTML, CSS, JavaScript, Python.
    Left page  = lesson (code, prediction, "lift the flag" answer)
    Right page = interactive 3D demo
-   Bottom bar = previous / chapter tabs / next
+   Bottom bar = previous / chapter tabs / next (swipe and arrow keys too)
+   Narrow screens show one page at a time (Lesson / Try it)
 ------------------------------------------------------------------- */
 const SPREADS = [
   {
@@ -126,54 +127,101 @@ const PY = (() => {
   const flag = '<svg class="fl-svg" viewBox="0 0 30 38" aria-hidden="true"><path class="fl-pole" d="M7 36V3"/><g class="fl-cloth"><path d="M7 4h18l-5 6 5 6H7z"/></g><circle cx="7" cy="3" r="2.2"/></svg>';
 
   const textPage = (sp, idx) => {
+    /* lines that drive the demo can be tapped, just like the chips */
     const lines = sp.code.map((c, i) =>
-      `<span class="cl"${c[0] ? ` data-k="${c[0]}"` : ""} data-ln="${i + 1}"><b>${i + 1}</b>${colorize(c[1], PATS[sp.id])}</span>`).join("");
+      `<span class="cl"${c[0] ? ` data-k="${c[0]}" data-act="tog"` : ""} data-ln="${i + 1}"><b>${i + 1}</b>${colorize(c[1], PATS[sp.id])}</span>`).join("");
     return `<div class="pb-txt" data-pg="${sp.id}" data-flag="0" style="--ac:${sp.ac};--ai:${sp.ai}">
       <div class="tx-head" style="--i:0"><h3 class="tx-title">${sp.title}</h3><span class="tx-tag">${sp.n} · ${sp.lang}</span></div>
       <div class="tx-sub" style="--i:1">${esc(sp.sub)}</div>
       <div class="tx-code" style="--i:2">${lines}</div>
       <div class="tx-pred" style="--i:3">
         <div class="tx-q"><b>Predict</b>${esc(sp.pred.q)}</div>
-        <div class="tx-flag" data-act="flag"><span class="fl-wrap">${flag}</span><span class="tx-ph">Lift the flag to see the answer</span><span class="tx-ans">${esc(sp.pred.a)}</span></div>
+        <button type="button" class="tx-flag" data-act="flag" aria-expanded="false"><span class="fl-wrap">${flag}</span><span class="tx-ph">Lift the flag to see the answer</span><span class="tx-ans">${esc(sp.pred.a)}</span></button>
       </div>
     </div>`;
   };
 
-  const chip = (k, label) => `<span class="chip" data-act="tog" data-k="${k}">${esc(label)}</span>`;
-  const tube = name => `<div class="tb" data-var="${name}"><div class="tube"><i class="lq"></i><b class="val">–</b></div><span class="tb-n">${name}</span></div>`;
+  const chip = (k, label) => `<button type="button" class="chip" data-act="tog" data-k="${k}" aria-pressed="false">${esc(label)}</button>`;
+  const tube = name => `<div class="tb empty" data-var="${name}"><div class="tube"><i class="lq"></i><b class="val">–</b></div><span class="tb-n">${name}</span></div>`;
+
+  /* gear outline for the JavaScript demo */
+  const GEAR = (() => {
+    const T = 10, R1 = 29, R2 = 37, step = Math.PI * 2 / T;
+    const P = (r, a) => `${(r * Math.cos(a)).toFixed(1)} ${(r * Math.sin(a)).toFixed(1)}`;
+    let d = "";
+    for (let i = 0; i < T; i++) {
+      const a = i * step;
+      d += (i ? "L" : "M") + P(R1, a - step * .3) + "L" + P(R2, a - step * .17) + "L" + P(R2, a + step * .17) + "L" + P(R1, a + step * .3);
+    }
+    return d + "Z";
+  })();
+  const sparks = [-70, -42, -14, 14, 42, 70].map(a => `<i class="spk" style="--a:${a}deg"></i>`).join("");
+  const digits = k => Array.from({ length: k }, (_, j) => `<b>${j % 10}</b>`).join("");
 
   const ART = {
     html: () => `
-      <div class="a3d"><div class="pl win">
-        <div class="wb"><i></i><i></i><i></i><span></span></div>
-        <div class="gh h1" data-act="tog" data-k="h1"></div>
-        <div class="rl h1" data-act="tog" data-k="h1">Hello!</div>
-        <div class="gh p" data-act="tog" data-k="p"></div>
-        <div class="rl p" data-act="tog" data-k="p"><i></i><i></i><i></i></div>
-        <div class="gh im" data-act="tog" data-k="im"></div>
-        <div class="rl im" data-act="tog" data-k="im"><svg viewBox="0 0 112 58" preserveAspectRatio="none" aria-hidden="true"><circle class="sun" cx="88" cy="15" r="8"/><path d="M0 58L32 22l20 22 14-14 46 28z"/></svg></div>
-        <div class="gh bt" data-act="tog" data-k="bt"></div>
-        <div class="rl bt" data-act="tog" data-k="bt">Play</div>
-      </div></div>
+      <div class="hd">
+        <div class="hd-win">
+          <div class="hd-bar"><i></i><i></i><i></i><span class="hd-url">index.html</span></div>
+          <div class="hd-scan"></div>
+          <div class="hd-gh g-h1" data-act="tog" data-k="h1"></div>
+          <div class="hd-el e-h1" data-act="tog" data-k="h1" data-tag="&lt;h1&gt;">Hello!</div>
+          <div class="hd-gh g-p" data-act="tog" data-k="p"></div>
+          <div class="hd-el e-p" data-act="tog" data-k="p" data-tag="&lt;p&gt;"><i></i><i></i><i></i></div>
+          <div class="hd-gh g-im" data-act="tog" data-k="im"></div>
+          <div class="hd-el e-im" data-act="tog" data-k="im" data-tag="&lt;img&gt;"><svg viewBox="0 0 112 58" preserveAspectRatio="none" aria-hidden="true"><circle class="sun" cx="88" cy="15" r="8"/><path d="M0 58L32 22l20 22 14-14 46 28z"/></svg></div>
+          <div class="hd-gh g-bt" data-act="tog" data-k="bt"></div>
+          <div class="hd-el e-bt" data-act="tog" data-k="bt" data-tag="&lt;button&gt;">Play</div>
+        </div>
+        <div class="hd-tree" style="--i:3">
+          <h4>DOM tree</h4>
+          <span class="tr root">body</span>
+          <span class="tr" data-k="h1">&lt;h1&gt;</span>
+          <span class="tr" data-k="p">&lt;p&gt;</span>
+          <span class="tr" data-k="im">&lt;img&gt;</span>
+          <span class="tr last" data-k="bt">&lt;button&gt;</span>
+        </div>
+      </div>
       <div class="chips">${chip("h1", "<h1>")}${chip("p", "<p>")}${chip("im", "<img>")}${chip("bt", "<button>")}</div>`,
     css: () => `
-      <div class="a3d"><div class="pl sheet">
-        <div class="gh cd"></div>
-        <div class="sd"></div>
-        <div class="cd"><i class="av"></i><i class="b1"></i><i class="b2"></i></div>
-      </div></div>
+      <div class="cd">
+        <div class="cd-dev" style="--i:0">
+          <button type="button" class="dv" data-act="tog" data-k="color" aria-pressed="false"><b>background</b><span><i>initial</i><i>#2f7de1</i></span></button>
+          <button type="button" class="dv" data-act="tog" data-k="radius" aria-pressed="false"><b>border-radius</b><span><i>0</i><i>24px</i></span></button>
+          <button type="button" class="dv" data-act="tog" data-k="shadow" aria-pressed="false"><b>box-shadow</b><span><i>none</i><i>0 12px 18px</i></span></button>
+          <button type="button" class="dv" data-act="tog" data-k="tilt" aria-pressed="false"><b>transform</b><span><i>none</i><i>rotate(-6deg)</i></span></button>
+        </div>
+        <div class="cd-sheet">
+          <div class="cd-base"></div>
+          <div class="cd-gh"></div>
+          <div class="cd-sd"></div>
+          <div class="cd-card"><i class="cd-av"></i><i class="cd-ln l1"></i><i class="cd-ln l2"></i><i class="cd-badge">NEW</i></div>
+          <div class="cd-ang"></div>
+        </div>
+      </div>
       <div class="chips">${chip("color", "background")}${chip("radius", "border-radius")}${chip("shadow", "box-shadow")}${chip("tilt", "transform")}</div>`,
     js: () => `
-      <div class="lamps">${'<i class="lamp"></i>'.repeat(5)}</div>
-      <div class="lamp-cap">one lamp lights per click</div>
-      <div class="bb" data-act="js-click"><i class="cap"><span>PUSH</span></i><i class="base"></i></div>
-      <div class="cons"><span class="pr">&gt;</span> count = <b data-bind="count">0</b></div>
-      <div class="chips"><span class="chip" data-act="js-reset">reset</span></div>`,
+      <div class="jd">
+        <button type="button" class="jb" style="--i:0" data-act="js-click" aria-label="Push: run the function once"><i class="cap"><span>PUSH</span></i><i class="base"></i><span class="sp">${sparks}</span></button>
+        <div class="jw w1"><i></i></div>
+        <div class="jg" style="--i:1"><svg viewBox="-44 -44 88 88" aria-hidden="true"><g class="gr"><path d="${GEAR}"/><circle class="hub" r="17"/></g><text y="4">f( )</text></svg></div>
+        <div class="jw w2"><i></i></div>
+        <div class="jo" style="--i:2"><div class="od-d t z"><div class="od-s">${digits(10)}</div></div><div class="od-d o"><div class="od-s">${digits(30)}</div></div></div>
+        <span class="jd-lbl l1">onclick</span><span class="jd-lbl l2">function</span><span class="jd-lbl l3">count</span>
+        <div class="jl" style="--i:3">${'<i class="lamp"></i>'.repeat(5)}</div>
+        <div class="lamp-cap">one lamp lights per click</div>
+        <div class="cons" style="--i:4" data-bind="log"></div>
+      </div>
+      <div class="chips"><button type="button" class="chip" data-act="js-reset">reset</button></div>`,
     py: () => `
-      <div class="tubes">${tube("total")}${tube("i")}</div>
-      <div class="cons term"><div class="tm-bar"><i></i><i></i><i></i><span>output</span></div><div class="tm-out"></div></div>
-      <div class="stat" data-bind="stat">press the button to run line 1</div>
-      <div class="chips"><span class="chip go" data-act="py-step">Run first line →</span><span class="chip" data-act="py-reset">reset</span></div>`
+      <div class="pd">
+        <div class="pj">${tube("total")}${tube("i")}</div>
+        <i class="pd-fly" aria-hidden="true">+0</i>
+        <div class="pd-term"><div class="pd-bar"><i></i><i></i><i></i><span>terminal</span></div><div class="pd-body" data-n="0"></div></div>
+        <div class="pt"><span class="pt-l">range(3)</span><div class="pt-rail"><i class="pt-fill"></i><span class="bd">0</span><span class="bd">1</span><span class="bd">2</span></div></div>
+        <div class="pp"><div data-bind="stat">press the button to run line 1</div><span class="eq" data-bind="eq"></span></div>
+      </div>
+      <div class="chips"><button type="button" class="chip go" data-act="py-step">Run first line →</button><button type="button" class="chip" data-act="py-reset">reset</button></div>`
   };
 
   const artPage = (sp, idx) => `<div class="pb-art a-${sp.id}" data-pg="${sp.id}" data-on="" style="--ac:${sp.ac};--ai:${sp.ai}">
@@ -183,7 +231,14 @@ const PY = (() => {
 
   const left = (sp, k) => textPage(sp, k);
   const right = (sp, k) => artPage(sp, k);
-  const cover = `<div class="pb-cover"><span>${flower}PRINS<small>HTML · CSS · JS · PYTHON</small></span><i class="c-shine"></i></div>`;
+  const cover = `<div class="pb-cover">
+      <i class="cv-orbit cv-o1" aria-hidden="true"></i><i class="cv-orbit cv-o2" aria-hidden="true"></i>
+      <span class="cv-mark">${flower}<b class="cv-title">PRINS</b><small>HTML · CSS · JS · PYTHON</small></span>
+      <i class="cv-spark cv-s1" aria-hidden="true"></i><i class="cv-spark cv-s2" aria-hidden="true"></i>
+      <i class="cv-spark cv-s3" aria-hidden="true"></i><i class="cv-spark cv-s4" aria-hidden="true"></i>
+      <i class="cv-rule" aria-hidden="true"></i>
+      <i class="c-shine" aria-hidden="true"></i>
+    </div>`;
 
   const lights = '<i class="pb-sh"></i><i class="pb-sp"></i>';
   const flat = (front, back) =>
@@ -201,7 +256,7 @@ const PY = (() => {
 
   const n = SPREADS.length;
   const N = n + 1;
-  const leaves = [], flatEl = [], flatOv = [], slices = [], chainOv = [], chainParts = [], casts = [];
+  const leaves = [], flatEl = [], flatOv = [], slices = [], chainOv = [], chainParts = [], casts = [], sheens = [];
 
   book.insertAdjacentHTML("beforeend", '<div class="pb-shadow l"></div><div class="pb-slab l"></div><div class="pb-slab r"></div>');
   const shadowL = book.querySelector(".pb-shadow.l"), slabL = book.querySelector(".pb-slab.l");
@@ -212,9 +267,10 @@ const PY = (() => {
     el.className = "pb-leaf";
     const front = i === 0 ? cover : right(SPREADS[i - 1], i - 1);
     const back = i < n ? left(SPREADS[i], i) : "";
-    el.innerHTML = flat(front, back) + chain(front, back);
+    el.innerHTML = flat(front, back) + chain(front, back) + '<i class="pb-sheen" aria-hidden="true"></i>';
     book.appendChild(el);
     leaves.push(el);
+    sheens.push(el.querySelector(".pb-sheen"));
     const ff = el.querySelector(".pb-ff"), fb = el.querySelector(".pb-fb");
     flatEl.push({ f: ff, b: fb });
     flatOv.push({ f: ov(ff), b: ov(fb) });
@@ -231,14 +287,41 @@ const PY = (() => {
   const table = stage.querySelector(".pb-table"), desk = stage.querySelector(".pb-desk");
   const pool = document.createElement("div"); pool.className = "pb-pool";
   if (desk) desk.insertAdjacentElement("afterend", pool);
+
+  /* floating dust in the lamp light, plus a warm glow at the spine while turning */
+  const motes = document.createElement("div");
+  motes.className = "pb-motes";
+  motes.setAttribute("aria-hidden", "true");
+  for (let m = 0; m < 26; m++) {
+    const d = document.createElement("i");
+    d.style.setProperty("--x", ((Math.random() * 2 - 1) * 620).toFixed(0) + "px");
+    d.style.setProperty("--y", ((Math.random() * 2 - 1) * 300).toFixed(0) + "px");
+    d.style.setProperty("--z", (-1.7 + Math.random() * 1.1).toFixed(2) + "px");
+    d.style.setProperty("--dx", ((Math.random() * 2 - 1) * 26).toFixed(0) + "px");
+    d.style.setProperty("--dy", (-16 - Math.random() * 30).toFixed(0) + "px");
+    d.style.setProperty("--dur", (5 + Math.random() * 7).toFixed(1) + "s");
+    d.style.setProperty("--delay", (-Math.random() * 12).toFixed(1) + "s");
+    d.style.setProperty("--sz", (1 + Math.random() * 2.4).toFixed(1) + "px");
+    d.style.setProperty("--o", (0.16 + Math.random() * 0.5).toFixed(2));
+    motes.appendChild(d);
+  }
+  const spineGlow = document.createElement("div");
+  spineGlow.className = "pb-spine";
+  spineGlow.setAttribute("aria-hidden", "true");
+  if (table) { table.insertBefore(motes, book); table.insertBefore(spineGlow, book); }
+
   const glare = document.createElement("div"); glare.className = "pb-glare";
   stage.appendChild(glare);
 
-  /* screen-reader copy of every chapter (the book itself is decorative) */
-  const fitEl = stage.querySelector(".pb-fit");
-  if (fitEl) fitEl.setAttribute("aria-hidden", "true");
-  stage.insertAdjacentHTML("afterend", '<div class="pb-sr">' + SPREADS.map(sp =>
-    `<h3>${sp.lang}: ${sp.title}</h3><p>${esc(sp.sub)}</p><pre>${esc(sp.code.map(c => c[1]).join("\n"))}</pre><p>Predict: ${esc(sp.pred.q)}</p><p>Answer: ${esc(sp.pred.a)}</p>`).join("") + "</div>");
+  /* decorative scenery only; pages that are off-screen are made inert in ui() */
+  slices.forEach(sl => { sl[0].inert = true; sl[0].setAttribute("aria-hidden", "true"); });
+  stage.insertAdjacentHTML("beforeend", '<div class="pb-sr" aria-live="polite"></div>');
+  const live = stage.querySelector(".pb-sr");
+
+  /* phones: switch between the two pages of a spread */
+  stage.insertAdjacentHTML("beforeend", `<div class="pb-sides" role="group" aria-label="Page">
+    <button type="button" data-side-go="l">Lesson</button><button type="button" data-side-go="r">Try it</button></div>`);
+  const sides = stage.querySelector(".pb-sides");
 
   /* ---------- chapter bar (like the textbook in the reference) ---------- */
   stage.insertAdjacentHTML("beforeend", `<div class="pb-bar" role="group" aria-label="Book chapters">
@@ -262,39 +345,90 @@ const PY = (() => {
     const set = S[id], val = [...set].join(" ");
     qa(id).forEach(r => {
       r.dataset.on = val;
-      r.querySelectorAll("[data-k]").forEach(el => el.classList.toggle("on", set.has(el.dataset.k)));
+      r.querySelectorAll("[data-k]").forEach(el => {
+        const on = set.has(el.dataset.k);
+        el.classList.toggle("on", on);
+        if (el.hasAttribute("aria-pressed")) el.setAttribute("aria-pressed", on);
+      });
     });
   }
   function renderFlag(id) {
-    qa(id).forEach(r => { r.dataset.flag = S.flag[id] ? "1" : "0"; });
+    qa(id).forEach(r => {
+      r.dataset.flag = S.flag[id] ? "1" : "0";
+      const f = r.querySelector(".tx-flag"); if (f) f.setAttribute("aria-expanded", !!S.flag[id]);
+    });
   }
   function renderJS(pulse) {
-    const c = S.js;
+    const c = S.js, tens = Math.floor(c / 10) % 10, ones = c % 30;
     qa("js").forEach(r => {
-      r.querySelectorAll("[data-bind=count]").forEach(b => { b.textContent = c; });
+      r.querySelectorAll(".od-d.t .od-s").forEach(e => e.style.setProperty("--d", tens));
+      r.querySelectorAll(".od-d.o .od-s").forEach(e => e.style.setProperty("--d", ones));
+      r.querySelectorAll(".od-d.t").forEach(e => e.classList.toggle("z", c < 10));
+      r.querySelectorAll(".jg .gr").forEach(g => g.style.setProperty("--r", c * 72));
       r.querySelectorAll(".lamp").forEach((l, i) => l.classList.toggle("lit", i < c));
+      const cap = r.querySelector(".lamp-cap");
+      if (cap) cap.textContent = c > 5 ? "all 5 lamps are lit, but count keeps going" : "one lamp lights per click";
+      const log = r.querySelector("[data-bind=log]");
+      if (log) {
+        let h = "";
+        if (!c) h = '<span class="ln dim">let count = 0;</span><span class="ln cur"><span class="pr">&gt;</span>waiting for a click<i class="caret"></i></span>';
+        else for (let k = Math.max(1, c - 2); k <= c; k++)
+          h += `<span class="ln${k === c ? " cur" + (pulse ? " new" : "") : ""}"><span class="pr">&gt;</span>click ${k}: count = ${k - 1} + 1 = <b>${k}</b></span>`;
+        log.innerHTML = h;
+      }
       if (pulse) {
         const ln = r.querySelector('.cl[data-ln="3"]'); if (ln) restart(ln, "pulse");
-        const bb = r.querySelector(".bb"); if (bb) restart(bb, "press", 170);
+        const jd = r.querySelector(".jd"); if (jd) restart(jd, "fire", 1100);
+        const jb = r.querySelector(".jb"); if (jb) restart(jb, "press", 170);
       }
     });
   }
   const pyCode = SPREADS[3].code.map(c => c[1].trim());
+  let lastPy = -1;
   function renderPY() {
-    const t = PY[S.py], last = S.py === PY.length - 1;
+    const t = PY[S.py], last = S.py === PY.length - 1, fresh = lastPy !== S.py;
+    lastPy = S.py;
     const stat = t.done ? "range(3) is used up, so the loop ends"
       : t.line ? `line ${t.line}:  ${pyCode[t.line - 1]}` : "press the button to run line 1";
     const label = last ? "Run again ↺" : S.py === 0 ? "Run first line →" : "Run next line →";
+    const prevTotal = t.total == null ? 0 : t.total - (t.line === 3 ? t.i : 0);
+    let eq = "watch the jars change";
+    if (t.done) eq = `loop finished · total = <b>${t.total}</b>`;
+    else if (t.line === 1) eq = "total = <b>0</b>";
+    else if (t.line === 2) eq = `i = <b>${t.i}</b>  (next value from range(3))`;
+    else if (t.line === 3) eq = `total = ${prevTotal} + ${t.i} = <b>${t.total}</b>`;
+    else if (t.line === 4) eq = `print(<b>${t.i}</b>) → shows ${t.i}`;
+    const beadDone = k => t.done || (t.i != null && (k < t.i || (k === t.i && t.line === 4)));
+    const pg = t.i == null ? 0 : t.done ? 1 : t.i / 2;
     qa("py").forEach(r => {
       r.querySelectorAll(".cl[data-ln]").forEach(l => l.classList.toggle("cur", +l.dataset.ln === t.line));
       r.querySelectorAll(".tb").forEach(tb => {
-        const v = t[tb.dataset.var];
+        const v = t[tb.dataset.var], key = String(v);
         tb.querySelector(".val").textContent = v == null ? "–" : v;
-        tb.querySelector(".lq").style.setProperty("--lv", v == null ? 0 : Math.min(1, v / 3));
+        tb.querySelector(".lq").style.setProperty("--lv", v == null ? 0 : ((v + 0.35) / 3.35).toFixed(3));
+        tb.classList.toggle("empty", v == null);
+        if (tb.dataset.v !== undefined && tb.dataset.v !== key && v != null) restart(tb, "blip", 800);
+        tb.dataset.v = key;
       });
-      const out = r.querySelector(".tm-out");
-      if (out) out.innerHTML = t.out.map(o => `<div>${o}</div>`).join("") + (last ? '<div class="dim">done</div>' : "");
+      const out = r.querySelector(".pd-body");
+      if (out) {
+        const prev = +out.dataset.n || 0;
+        out.dataset.n = t.out.length;
+        out.innerHTML = '<span class="ps">$ python demo.py</span>' +
+          t.out.map((o, k) => `<span class="o${k >= prev ? " new" : ""}">${o}</span>`).join("") +
+          (last ? '<span class="dim">done · exit 0</span>' : '<span class="o"><i class="caret"></i></span>');
+      }
+      r.querySelectorAll(".bd").forEach((bd, k) => {
+        const d = beadDone(k);
+        bd.classList.toggle("done", d);
+        bd.classList.toggle("cur", !d && t.i === k && t.line >= 2);
+      });
+      const rail = r.querySelector(".pt-fill"); if (rail) rail.style.setProperty("--pg", pg);
       const st = r.querySelector("[data-bind=stat]"); if (st) st.textContent = stat;
+      const eqEl = r.querySelector("[data-bind=eq]");
+      if (eqEl) { eqEl.innerHTML = eq; if (fresh) restart(eqEl, "pop"); }
+      const fly = r.querySelector(".pd-fly");
+      if (fly && fresh && t.line === 3) { fly.textContent = "+" + t.i; restart(fly, "go", 900); }
       const go = r.querySelector(".chip.go"); if (go) go.textContent = label;
     });
   }
@@ -329,8 +463,11 @@ const PY = (() => {
   let s = 0;
   const st = leaves.map(() => ({ a: 0, cur: 0, tw: null, pa: NaN, pb: NaN, pz: NaN, fly: false }));
   const hov = leaves.map(() => null), aut = leaves.map(() => null), autoT = [];
-  const tar = { lx: 0, ly: 0, tx: 0, ty: 0, gx: 50, gy: 40 };
-  const cur = { lx: 0, ly: 0, tx: 0, ty: 0, gx: 50, gy: 40 };
+  /* camera tilt: dramatic while closed, nearly face-on while reading */
+  const TILT = { closed: 52, open: 18, single: 6 };
+  const tar = { lx: 0, ly: 0, tx: 0, ty: 0, gx: 50, gy: 40, tilt: TILT.closed };
+  const cur = { lx: 0, ly: 0, tx: 0, ty: 0, gx: 50, gy: 40, tilt: TILT.closed };
+  let single = false, side = "l"; /* single = one page at a time (narrow screens) */
   let raf = 0, last = 0, needIntro = false, closingAll = false;
 
   const ease = p => (p < 0.5 ? 8 * p ** 4 : 1 - (-2 * p + 2) ** 4 / 2);
@@ -383,7 +520,7 @@ const PY = (() => {
     });
   }
 
-  function apply(i, a, b, z, fly) {
+  function apply(i, a, b, z, fly, curl) {
     const L = st[i], el = leaves[i];
     if (fly !== L.fly) {
       L.fly = fly;
@@ -403,8 +540,11 @@ const PY = (() => {
     if (first || da > 0.004 || db > 0.004) {
       if (fly) {
         if (first || db > 0.004) {
-          const t = `rotateY(${b.toFixed(3)}deg)`;
-          for (let k = 1; k < SL; k++) slices[i][k].style.transform = t;
+          /* a travelling curl: the middle of the sheet lifts a touch while it flies */
+          for (let k = 1; k < SL; k++) {
+            const wave = curl ? Math.sin((k / SL) * Math.PI) * curl : 0;
+            slices[i][k].style.transform = `rotateY(${b.toFixed(3)}deg) translateZ(${wave.toFixed(2)}px)`;
+          }
         }
         lightChain(i, a, b);
       } else lightFlat(i, a);
@@ -441,14 +581,17 @@ const PY = (() => {
     }
     if (moved) {
       busy = true;
-      if (table) table.style.transform = `rotateX(${(52 + cur.ty).toFixed(3)}deg) rotateZ(${cur.tx.toFixed(3)}deg)`;
+      if (table) table.style.transform = `rotateX(${(cur.tilt + cur.ty).toFixed(3)}deg) rotateZ(${cur.tx.toFixed(3)}deg)`;
       pool.style.transform = `translate3d(${(cur.lx * 18).toFixed(1)}px,${(cur.ly * 14).toFixed(1)}px,-1.9px)`;
       glare.style.transform = `translate3d(${(cur.gx / 100 * stage.clientWidth).toFixed(1)}px,${(cur.gy / 100 * stage.clientHeight).toFixed(1)}px,0)`;
+      /* dust drifts a little against the camera */
+      motes.style.transform = `translate3d(${(cur.lx * -7).toFixed(1)}px,${(cur.ly * -5).toFixed(1)}px,0)`;
     }
 
+    let glow = 0;
     leaves.forEach((el, i) => {
       const L = st[i];
-      let tw = L.tw, a = L.a, bend = 0, flying = false;
+      let tw = L.tw, a = L.a, bend = 0, flying = false, turn = 0, curl = 0;
       let z = restZ(i, L.a <= -90);
       if (tw) {
         const p = (now - tw.t0 - tw.delay) / tw.dur;
@@ -463,13 +606,25 @@ const PY = (() => {
             a = tw.from + (tw.to - tw.from) * e;
             bend = -Math.sign(tw.to - tw.from) * BEND * Math.sin(Math.PI * e);
             z = zf + (zt - zf) * e;
+            turn = p;
+            curl = 2.6 * Math.sin(Math.PI * e);
           }
         }
       }
       L.cur = a;
-      apply(i, a, bend, z, flying);
+      apply(i, a, bend, z, flying, curl);
       castShadow(i, a, bend, flying ? 1 : 0);
+
+      /* lamp light sweeps across the curling sheet, and spills from the spine */
+      const vis = flying ? Math.sin(Math.PI * turn) : 0;
+      const sh = sheens[i];
+      if (sh) {
+        sh.style.opacity = (vis * 0.58).toFixed(3);
+        if (vis > 0.002) sh.style.setProperty("--sp", (turn * 128 - 14).toFixed(1) + "%");
+      }
+      if (vis > glow) glow = vis;
     });
+    spineGlow.style.opacity = (glow * 0.6).toFixed(3);
 
     if (!anyTween && needIntro) { needIntro = false; introduce(); }
     if (busy || needIntro) raf = requestAnimationFrame(frame);
@@ -480,9 +635,13 @@ const PY = (() => {
   const hint = document.getElementById("pbHint");
 
   function syncBar() {
+    const end = s === n && (!single || side === "r");
     prevBtn.disabled = s === 0;
-    nextBtn.classList.toggle("is-close", s === n);
-    nextBtn.setAttribute("aria-label", s === 0 ? "Open the book" : s === n ? "Close the book" : "Next chapter");
+    prevBtn.setAttribute("aria-label", single ? "Previous page" : "Previous chapter");
+    nextBtn.classList.toggle("is-close", end);
+    nextBtn.setAttribute("aria-label", s === 0 ? "Open the book" : end ? "Close the book" : single ? "Next page" : "Next chapter");
+    sides.hidden = !(single && s > 0);
+    sides.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.sideGo === side));
     tabs.forEach((t, j) => {
       const on = s === j + 1;
       t.classList.toggle("on", on);
@@ -498,19 +657,37 @@ const PY = (() => {
     slabL.style.opacity = shadowL.style.opacity = show;
     if (hint) hint.textContent = s
       ? `Chapter ${s} of ${n}: ${SPREADS[s - 1].lang}. Try the demo, then lift the flag to check your prediction.`
-      : "Click the book to open it.";
-    syncBar();
+      : "Tap the book to open it.";
+    live.textContent = s ? `Chapter ${s} of ${n}: ${SPREADS[s - 1].lang}` : "Book closed";
+    view();
     /* only the two visible pages take pointer events (stacked pages underneath must not) */
+  }
+
+  /* everything that depends on which page is in view */
+  function view() {
+    syncBar();
     flatEl.forEach((o, i) => {
-      if (o.f) o.f.classList.toggle("live", i === s);
-      if (o.b) o.b.classList.toggle("live", i === s - 1);
+      [[o.f, i === s && (!single || s === 0 || side === "r")], [o.b, i === s - 1 && (!single || side === "l")]]
+        .forEach(([face, on]) => { if (face) { face.classList.toggle("live", on); face.inert = !on; } });
     });
+    fit();
+    tar.tilt = s === 0 ? TILT.closed : single ? TILT.single : TILT.open;
+    if (reduce) cur.tilt = tar.tilt - 0.01;
+    kick();
+  }
+  function showSide(v) {
+    if (side === v) return;
+    if (book.contains(document.activeElement)) stage.focus({ preventScroll: true });
+    side = v; clearHot(); view();
+    needIntro = true; kick();
   }
 
   /* jump to any spread; several pages flip one after another */
-  function setTo(ns) {
+  function setTo(ns, to = "l") {
     const prev = s;
-    if (ns === prev) return;
+    if (ns === prev) { if (s) showSide(to); return; }
+    if (book.contains(document.activeElement)) stage.focus({ preventScroll: true });
+    side = to;
     s = ns;
     const closing = ns === 0 && prev > 1;
     const fwd = ns > prev;
@@ -529,7 +706,38 @@ const PY = (() => {
     closingAll = closing;
     ui(prev === 0, ns === 0); kick();
   }
-  const go = d => setTo(d > 0 ? (s === n ? 0 : s + 1) : Math.max(0, s - 1));
+  function go(d) {
+    if (single && s > 0) { /* lesson, then demo, then the next chapter */
+      if (d > 0 && side === "l") return showSide("r");
+      if (d < 0 && side === "r") return showSide("l");
+    }
+    if (d > 0) setTo(s === n ? 0 : s + 1);
+    else setTo(Math.max(0, s - 1), single && s > 1 ? "r" : "l");
+  }
+  sides.addEventListener("click", e => {
+    const b = e.target.closest("[data-side-go]");
+    if (b) showSide(b.dataset.sideGo);
+  });
+
+  /* swipe to turn pages */
+  let swipe = null, swiped = 0;
+  stage.addEventListener("pointerdown", e => {
+    swipe = e.isPrimary && !e.target.closest(".pb-bar,.pb-sides") ? { x: e.clientX, y: e.clientY } : null;
+  });
+  stage.addEventListener("pointerup", e => {
+    if (!swipe) return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    swiped = performance.now();
+    if (dx < 0) { if (!(s === n && (!single || side === "r"))) go(1); }
+    else if (s > 0) go(-1);
+  });
+  stage.addEventListener("pointercancel", () => { swipe = null; });
+  /* the click that ends a mouse swipe must not also press something */
+  stage.addEventListener("click", e => {
+    if (performance.now() - swiped < 80) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
 
   bar.addEventListener("click", e => {
     const b = e.target.closest("[data-bar]");
@@ -566,6 +774,8 @@ const PY = (() => {
 
   const KEYS = { html: ["h1", "p", "im", "bt"], css: ["color", "radius", "shadow", "tilt"] };
   stage.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") e.preventDefault();
     if (e.key === "ArrowRight") go(1);
     else if (e.key === "ArrowLeft") go(-1);
     else if (e.target === stage && (e.key === "Enter" || e.key.toLowerCase() === "f")) {
@@ -580,10 +790,12 @@ const PY = (() => {
 
   if (!reduce) {
     stage.addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
       const r = stage.getBoundingClientRect();
       const nx = (e.clientX - r.left) / r.width - 0.5, ny = (e.clientY - r.top) / r.height - 0.5;
       tar.lx = nx * 10; tar.ly = ny * 8;
-      tar.tx = nx * 3; tar.ty = -ny * 2.2;
+      const amt = s ? 0.4 : 1; /* hold steadier while reading */
+      tar.tx = nx * 3 * amt; tar.ty = -ny * 2.2 * amt;
       tar.gx = (nx + 0.5) * 100; tar.gy = (ny + 0.5) * 100;
       kick();
     });
@@ -594,14 +806,30 @@ const PY = (() => {
   glare.style.transform = `translate3d(${stage.clientWidth * 0.5}px,${stage.clientHeight * 0.4}px,0)`;
 
   function fit() {
-    const k = Math.min(stage.clientWidth / (W * 2 * 1.19), stage.clientHeight / (H * 2.03)) * 1.1;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    let k, x = 0;
+    if (s === 0) k = Math.min(w / (W * 2 * 1.19), h / (H * 2.03)) * (single ? 1.45 : 1.1);
+    else if (single) {
+      k = Math.min(w / (W * 1.05), (h - 122) / H);
+      x = side === "l" ? W / 2 : -W / 2;
+    } else k = Math.min(w / (W * 2 * 1.09), (h - 100) / (H * 1.06), 1.35);
     stage.style.setProperty("--s", k.toFixed(3));
-    stage.style.setProperty("--fz", Math.min(1.12, Math.max(1, 0.55 / k)).toFixed(2));
+    stage.style.setProperty("--x", x + "px");
+    stage.style.setProperty("--fz", Math.min(1.12, Math.max(1, 0.9 / k)).toFixed(2));
+    stage.classList.toggle("reading", s > 0);
   }
-  if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
-  else addEventListener("resize", fit);
-  fit();
+  function resize() {
+    const narrow = stage.clientWidth < 640;
+    if (narrow !== single) { single = narrow; stage.classList.toggle("single", single); view(); }
+    else fit();
+    glare.style.transform = `translate3d(${stage.clientWidth * cur.gx / 100}px,${stage.clientHeight * cur.gy / 100}px,0)`;
+  }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+  else addEventListener("resize", resize);
 
   leaves.forEach((el, i) => apply(i, 0, 0, restZ(i, false), false));
   ui();
+  resize();
+  /* enable camera transitions only after the first layout */
+  requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add("ready")));
 })();
